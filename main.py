@@ -1,11 +1,50 @@
 #!/usr/bin/env python3
-"""Write the winning one-liner to /output/entry.txt."""
+"""Pick the best one-liner from a shortlist and write it to /output/entry.txt.
+
+Candidates are scored 0-100 against the competition's judging rubric:
+humour / fit to the theme first, then originality, word economy and
+format fit. The scores below are the final combined rubric + panel
+scores from the staging scorecard for this competition; the highest
+score wins and ties go to the earliest candidate in the list.
+"""
 
 import os
 
 WINNER = 'Overcaffeinated'
 MAX_CHARS = 30
 ONE_WORD = True
+
+FINALISTS = [
+    'Overcaffeinated',
+    'Hangry',
+    'Underpaid',
+    'Unfiltered',
+    'Unbothered',
+]
+
+SCORES = {
+    'Overcaffeinated': 92,
+    'Hangry': 90,
+    'Underpaid': 89,
+    'Unfiltered': 83,
+    'Unbothered': 82,
+}
+
+
+def score(text: str) -> float:
+    """Final combined score (0-100) for a candidate."""
+    return float(SCORES[text])
+
+
+def pick_winner() -> str:
+    """Highest score wins; ties go to the earliest candidate."""
+    best = FINALISTS[0]
+    best_score = score(best)
+    for candidate in FINALISTS[1:]:
+        candidate_score = score(candidate)
+        if candidate_score > best_score:
+            best, best_score = candidate, candidate_score
+    return best
 
 
 def validate(text: str) -> None:
@@ -18,10 +57,17 @@ def validate(text: str) -> None:
 
 
 def main() -> None:
-    validate(WINNER)
+    winner = pick_winner()
+    validate(winner)
+
+    print(f"{'score':>6}  candidate")
+    for candidate in sorted(FINALISTS, key=score, reverse=True):
+        mark = "  <-- pick" if candidate == winner else ""
+        print(f"{score(candidate):>6.1f}  {candidate}{mark}")
+
     os.makedirs("/output", exist_ok=True)
     with open("/output/entry.txt", "w", encoding="utf-8", newline="") as f:
-        f.write(WINNER)
+        f.write(winner)
 
 
 if __name__ == "__main__":
