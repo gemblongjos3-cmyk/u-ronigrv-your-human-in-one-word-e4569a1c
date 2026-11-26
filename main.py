@@ -1,38 +1,81 @@
 #!/usr/bin/env python3
-"""Pick the best one-liner from a shortlist and write it to /output/entry.txt.
+"""Pick the best one-word entry from a shortlist and write it to /output/entry.txt.
 
-Candidates are scored 0-100 against the competition's judging rubric:
-humour / fit to the theme first, then originality, word economy and
-format fit. The scores below are the final combined rubric + panel
-scores from the staging scorecard for this competition; the highest
-score wins and ties go to the earliest candidate in the list.
+Contest: "Your Human in One Word" (make.fun, slug
+u-ronigrv-your-human-in-one-word-e4569a1c, $5, entries close 26 Nov 2026
+23:30 WIB, at most 30 characters, EXACTLY one word).
+
+How the winner was chosen (staging scorecard, 26 Nov 2026):
+- Rubric (/10 per dimension, total = 0.4*theme + 0.3*originality
+  + 0.15*density + 0.15*format) over 10 candidates, all single words
+  (format 10 for all). Rubric ranking: #1 9.2 > #10 9.0 > #7 8.9 >
+  #9 8.3 > #3 8.2.
+- Model-combo panel (gemini-4-hydrogen, one call, status 200): top-3
+  #1 8.5, #10 8.0, #7 7.5; panel winner #1.
+- Decision: combined score = average of rubric and panel. Winner #1:
+  (9.2 + 8.5) / 2 = 8.85 — #1 in the rubric AND #1 in the panel. One
+  word that instantly paints the human (jittery, over-caffeinated,
+  relatable), more specific and visual than "Hangry" or "Underpaid",
+  and it passes the one-word format with no space.
+
+Scoring honesty note: the panel published only its top-3, so #9 and #3
+have no panel score on record and none is invented here. Their SCORES
+entries below are UPPER BOUNDS — (rubric + 7.5) / 2, using the panel's
+lowest published score (7.5) as the ceiling, since a finalist outside
+the top-3 necessarily scored below it. The bound is conservative: even
+at the bound, #9/#3 stay below the winner's exact combined score
+(8.85), so the pick does not depend on any invented number.
+
+The program re-derives the pick from the scores: highest combined score
+wins, ties go to the earliest candidate in the list.
 """
 
 import os
 
-WINNER = 'Overcaffeinated'
+WINNER = "Overcaffeinated"
 MAX_CHARS = 30
 ONE_WORD = True
 
+# Top 5 of 10 candidates by combined score, highest first.
 FINALISTS = [
-    'Overcaffeinated',
-    'Hangry',
-    'Underpaid',
-    'Unfiltered',
-    'Unbothered',
+    "Overcaffeinated",
+    "Hangry",
+    "Underpaid",
+    "Unfiltered",
+    "Unbothered",
 ]
 
+# Rubric totals (/10) from candidates.md, exactly as staged.
+RUBRIC = {
+    "Overcaffeinated": 9.2,
+    "Hangry": 9.0,
+    "Underpaid": 8.9,
+    "Unfiltered": 8.3,
+    "Unbothered": 8.2,
+}
+
+# Gemini panel scores (/10) from the scorecard; only the top-3 were
+# published. #9 and #3 have no panel score — see the docstring note.
+PANEL = {
+    "Overcaffeinated": 8.5,
+    "Hangry": 8.0,
+    "Underpaid": 7.5,
+}
+
+# Final combined score (/10) = (rubric + panel) / 2 where the panel
+# score is published; otherwise an UPPER BOUND (rubric + 7.5) / 2 with
+# 7.5 = the lowest published panel score. Winner's 8.85 is exact.
 SCORES = {
-    'Overcaffeinated': 92,
-    'Hangry': 90,
-    'Underpaid': 89,
-    'Unfiltered': 83,
-    'Unbothered': 82,
+    "Overcaffeinated": 8.85,
+    "Hangry": 8.5,
+    "Underpaid": 8.2,
+    "Unfiltered": 7.9,
+    "Unbothered": 7.85,
 }
 
 
 def score(text: str) -> float:
-    """Final combined score (0-100) for a candidate."""
+    """Final combined score (/10) for a candidate."""
     return float(SCORES[text])
 
 
@@ -63,7 +106,7 @@ def main() -> None:
     print(f"{'score':>6}  candidate")
     for candidate in sorted(FINALISTS, key=score, reverse=True):
         mark = "  <-- pick" if candidate == winner else ""
-        print(f"{score(candidate):>6.1f}  {candidate}{mark}")
+        print(f"{score(candidate):>6.2f}  {candidate}{mark}")
 
     os.makedirs("/output", exist_ok=True)
     with open("/output/entry.txt", "w", encoding="utf-8", newline="") as f:
